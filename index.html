@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Contas da Casa</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f2942;
+      --primary-light: #1e4b7a;
+      --accent: #15803d;
+      --accent-bg: #dcfce7;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff;
+      padding: 20px 16px 18px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      box-shadow: 0 6px 20px rgba(15, 41, 66, 0.18);
+    }
+
+    .header-top {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .privacy-badge {
+      max-width: 680px;
+      margin: 8px auto 0;
+      font-size: 0.78rem;
+      opacity: 0.88;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .month-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input {
+      font-family: inherit;
+      font-size: 16px; /* evita zoom automático no iPhone */
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+    }
+
+    select:focus, input:focus {
+      outline: 2px solid var(--primary-light);
+      border-color: transparent;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-accent { background: var(--accent); color: #fff; width: 100%; }
+    .btn-outline {
+      background: #f8fafc;
+      color: var(--primary);
+      border: 1px solid var(--border);
+    }
+    .btn-small { padding: 8px 12px; font-size: 0.85rem; border-radius: 10px; width: auto; }
+
+    .upload-box {
+      border: 2px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .upload-box:active { background: #eff6ff; border-color: var(--primary-light); }
+    .upload-box input[type="file"] { display: none; }
+    .upload-icon { font-size: 2rem; margin-bottom: 6px; }
+    .upload-text { font-weight: 600; color: var(--primary); font-size: 0.95rem; }
+    .upload-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .pill.done { background: #f0fdf4; border-color: #bbf7d0; }
+    .pill.missing { background: #fffbeb; border-color: #fde68a; }
+    .pill.fixed { background: #eff6ff; border-color: #bfdbfe; cursor: default; }
+
+    .pill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .pill-val { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .pill-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .summary-banner {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #166534, #15803d);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-banner.partial {
+      background: linear-gradient(135deg, #475569, #334155);
+    }
+
+    .summary-label { font-size: 0.8rem; opacity: 0.9; }
+    .summary-big { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    #cardPreviewImg {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .whatsapp-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .history-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      min-width: 480px;
+    }
+
+    th, td {
+      padding: 9px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    td.num, th.num { text-align: right; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    details summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    pre.debug-text {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      max-height: 220px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <h1>🏠 Contas da Casa</h1>
+      <span style="font-size:0.8rem; background:rgba(255,255,255,0.16); padding:5px 10px; border-radius:999px; font-weight:600;">
+        Net 15 € · ÷ 2
+      </span>
+    </div>
+    <div class="privacy-badge">
+      🔒 100% local no iPhone · Os PDFs não saem do dispositivo
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- SELETOR DE MÊS -->
+    <section class="card">
+      <div class="card-title">
+        <span>📅 Mês selecionado</span>
+        <button class="btn btn-outline btn-small" id="btnNewMonth">+ Novo mês</button>
+      </div>
+      <div class="month-bar">
+        <select id="monthSelect"></select>
+        <button class="btn btn-outline btn-small" id="btnDeleteMonth" title="Apagar este mês">🗑️</button>
+      </div>
+    </section>
+
+    <!-- IMPORTAR PDF -->
+    <section class="card">
+      <div class="card-title">📄 Importar fatura PDF</div>
+      <label class="upload-box" id="uploadLabel">
+        <input type="file" id="pdfInput" accept="application/pdf,.pdf" multiple />
+        <div class="upload-icon">📥</div>
+        <div class="upload-text">Tocar para escolher PDF(s)</div>
+        <div class="upload-sub">Deteta automaticamente Goldenergy (Gás/Luz) e AGERE (Água)</div>
+      </label>
+
+      <details id="debugDetails" style="margin-top: 10px; display: none;">
+        <summary>🛠️ Ver texto extraído do último PDF (diagnóstico)</summary>
+        <pre class="debug-text" id="debugText"></pre>
+      </details>
+    </section>
+
+    <!-- ESTADO DO MÊS -->
+    <section class="card">
+      <div class="card-title">
+        <span>📊 Resumo de <span id="lblMonth"></span></span>
+        <span id="badgeComplete" style="font-size:0.78rem; padding:4px 9px; border-radius:999px;"></span>
+      </div>
+
+      <div class="status-grid" id="statusGrid"></div>
+
+      <div class="summary-banner" id="summaryBanner">
+        <div>
+          <div class="summary-label" id="summarySub">Total mensal</div>
+          <div class="summary-big" id="summaryTotal">0,00 €</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="summary-label">Cada pessoa (÷ 2)</div>
+          <div class="summary-big" id="summarySplit">0,00 €</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDITAR / CONFIRMAR VALORES -->
+    <section class="card">
+      <div class="card-title">✏️ Confirmar ou editar valores</div>
+      <div class="tabs" id="catTabs"></div>
+      <div class="field-grid" id="fieldsContainer"></div>
+      <div style="margin-top: 12px;">
+        <button class="btn btn-primary" id="btnSaveFields">Guardar alterações</button>
+      </div>
+    </section>
+
+    <!-- CARTÃO VISUAL & WHATSAPP -->
+    <section class="card">
+      <div class="card-title">📲 Enviar para a colega</div>
+      <img id="cardPreviewImg" alt="Cartão de resumo das contas" />
+      <canvas id="cardCanvas" width="900" height="840" style="display:none;"></canvas>
+
+      <div class="actions-row">
+        <button class="btn btn-accent" id="btnShareImg">📤 Partilhar PNG</button>
+        <button class="btn btn-outline" id="btnCopyText">📋 Copiar texto</button>
+      </div>
+      <p style="font-size:0.75rem; color:var(--muted); margin:8px 0 0; text-align:center;">
+        Dica iPhone: também podes carregar na imagem acima para copiar ou guardar em Fotos.
+      </p>
+
+      <div class="whatsapp-box" id="whatsappPreview"></div>
+    </section>
+
+    <!-- HISTÓRICO & BACKUP -->
+    <section class="card">
+      <div class="card-title">
+        <span>🗂️ Histórico mensal</span>
+      </div>
+      <div class="history-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th class="num">Gás</th>
+              <th class="num">Luz</th>
+              <th class="num">Água</th>
+              <th class="num">Total</th>
+              <th class="num">÷ 2</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+
+      <div class="actions-row" style="margin-top:14px;">
+        <button class="btn btn-outline btn-small" style="width:100%;" id="btnExportJson">⬇️ Backup JSON</button>
+        <label class="btn btn-outline btn-small" style="width:100%; margin:0;">
+          ⬆️ Restaurar JSON
+          <input type="file" id="jsonInput" accept="application/json,.json" style="display:none;" />
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ============================================================
+    // CONFIGURAÇÕES & CONSTANTES
+    // ============================================================
+    const STORAGE_KEY = "contas_da_casa_v1";
+    const INTERNET_MENSAL = 15.00;
+    const NUMERO_PESSOAS = 2;
+    const CATEGORIAS = ["Gás", "Eletricidade", "Água"];
+
+    const CAMPOS = {
+      "Gás": [
+        { key: "impostos", label: "Impostos e taxas (€)" },
+        { key: "total", label: "Total faturado (€)" },
+        { key: "acertos", label: "Acertos / créditos (€)" },
+        { key: "pagar", label: "Valor a pagar (€)" }
+      ],
+      "Eletricidade": [
+        { key: "impostos", label: "Impostos e taxas (€)" },
+        { key: "total", label: "Total faturado (€)" },
+        { key: "acertos", label: "Acertos / créditos (€)" },
+        { key: "pagar", label: "Valor a pagar (€)" }
+      ],
+      "Água": [
+        { key: "consumo", label: "Consumo de água (m³)" },
+        { key: "total_sem_iva", label: "Total sem IVA (€)" },
+        { key: "iva", label: "IVA (€)" },
+        { key: "total", label: "Total faturado (€)" },
+        { key: "pagar", label: "Valor a pagar (€)" }
+      ]
+    };
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    // ============================================================
+    // ESTADO
+    // ============================================================
+    let dados = carregarStorage();
+    let mesAtual = obterMesInicial();
+    let categoriaAtual = "Gás";
+
+    // ============================================================
+    // UTILITÁRIOS
+    // ============================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function mesCorrente() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      return `${m}/${d.getFullYear()}`;
+    }
+
+    function obterMesInicial() {
+      const meses = ordenarMeses(Object.keys(dados));
+      if (meses.length > 0) return meses[meses.length - 1];
+      const m = mesCorrente();
+      dados[m] = dados[m] || {};
+      guardarStorage();
+      return m;
+    }
+
+    function carregarStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function guardarStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+    }
+
+    function ordenarMeses(lista) {
+      return [...lista].sort((a, b) => {
+        const [ma, aa] = a.split("/").map(Number);
+        const [mb, ab] = b.split("/").map(Number);
+        return (aa * 100 + ma) - (ab * 100 + mb);
+      });
+    }
+
+    function normalizarTexto(texto) {
+      return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\u00a0/g, " ")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n+/g, "\n")
+        .trim();
+    }
+
+    function procurar(regex, texto) {
+      const m = texto.match(regex);
+      return m && m[1] ? m[1].trim() : null;
+    }
+
+    function limparValor(v) {
+      if (v === null || v === undefined) return "";
+      return String(v).replace(/€/g, "").trim();
+    }
+
+    function valorParaFloat(v) {
+      if (v === null || v === undefined) return null;
+      const s = String(v).replace(/€/g, "").replace(/\s+/g, "").trim();
+      if (!s) return null;
+      const num = Number(s.replace(/\./g, "").replace(",", "."));
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function formatarEuros(valor) {
+      if (valor === null || valor === undefined || !Number.isFinite(valor)) return "—";
+      const fixed = Number(valor).toFixed(2);
+      const [intPart, decPart] = fixed.split(".");
+      const sinal = intPart.startsWith("-") ? "-" : "";
+      const absInt = intPart.replace("-", "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return `${sinal}${absInt},${decPart} €`;
+    }
+
+    function formatarVirgula(valor) {
+      return Number(valor).toFixed(2).replace(".", ",");
+    }
+
+    function obterMesDeTexto(texto) {
+      const plano = normalizarTexto(texto);
+
+      // Tenta primeiro datas associadas a emissão/fatura
+      const dataFatura = procurar(
+        /(?:data\s+de\s+emissao|data\s+da\s+fatura|data\s+de\s+fatura|emitida\s+a)\s*[:\-]?\s*(20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})/,
+        plano
+      );
+      if (dataFatura) {
+        if (dataFatura.includes("-")) {
+          const [ano, mes] = dataFatura.split("-");
+          return `${mes}/${ano}`;
+        } else {
+          const [, mes, ano] = dataFatura.split("/");
+          return `${mes}/${ano}`;
+        }
+      }
+
+      const iso = plano.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
+      if (iso) return `${iso[2]}/${iso[1]}`;
+
+      const pt = plano.match(/\b(\d{2})\/(\d{2})\/(20\d{2})\b/);
+      if (pt) return `${pt[2]}/${pt[3]}`;
+
+      return null;
+    }
+
+    // ============================================================
+    // LEITURA DE PDF COM PDF.JS (ORDENAÇÃO POR LINHAS)
+    // ============================================================
+    async function extrairPaginasPdf(file) {
+      if (!window.pdfjsLib) {
+        throw new Error("A biblioteca PDF.js ainda não carregou. Verifica a ligação à internet na primeira abertura.");
+      }
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer, isEvalSupported: false }).promise;
+      const paginas = [];
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+
+        const linhas = [];
+        for (const item of content.items) {
+          if (!item.str) continue;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          let linha = linhas.find(l => Math.abs(l.y - y) <= 3.2);
+          if (!linha) {
+            linha = { y, items: [] };
+            linhas.push(linha);
+          }
+          linha.items.push({ x, str: item.str });
+        }
+
+        linhas.sort((a, b) => b.y - a.y);
+        const texto = linhas
+          .map(l =>
+            l.items
+              .sort((a, b) => a.x - b.x)
+              .map(i => i.str)
+              .join(" ")
+              .replace(/\s+/g, " ")
+              .trim()
+          )
+          .filter(Boolean)
+          .join("\n");
+
+        paginas.push(texto);
+      }
+
+      return paginas;
+    }
+
+    // ============================================================
+    // PARSERS GOLDENERGY & AGERE
+    // ============================================================
+    function extrairGoldenergy(textoCompleto) {
+      const plano = normalizarTexto(textoCompleto);
+      const temCui = /\bcui\s*:/.test(plano);
+      const temCpe = /\bcpe\s*:/.test(plano);
+
+      let categoria = null;
+      if (temCui && !temCpe) categoria = "Gás";
+      else if (temCpe && !temCui) categoria = "Eletricidade";
+      else {
+        throw new Error("Não encontrei um CUI (Gás) ou CPE (Eletricidade) exclusivo nesta fatura Goldenergy.");
+      }
+
+      const mes = obterMesDeTexto(plano);
+      if (!mes) {
+        throw new Error("Não consegui identificar o mês da fatura Goldenergy.");
+      }
+
+      const impostos = procurar(
+        /(?:impostos e taxas|impostos|taxas)[\s\S]{0,100}?([\d.]+,\d{2})\s*€?/,
+        plano
+      );
+
+      let total = procurar(
+        /(?:total da fatura|total faturado|total a faturar|total com iva)\s*[:\-]?\s*([\d.]+,\d{2})\s*€?/,
+        plano
+      );
+      if (!total) {
+        total = procurar(/\btotal\s*[:\-]?\s*([\d.]+,\d{2})\s*€?/, plano);
+      }
+
+      let pagar = procurar(
+        /(?:valor total a pagar|valor a pagar|total a pagar|montante a pagar)\s*[:\-]?\s*([\d.]+,\d{2})\s*€?/,
+        plano
+      );
+      if (!pagar) {
+        pagar = procurar(/(?:a pagar|pagar)[\s\S]{0,50}?([\d.]+,\d{2})\s*€?/, plano);
+      }
+
+      const acertos = procurar(
+        /(?:acertos|creditos|descontos)[\s\S]{0,100}?(-?\s*[\d.]+,\d{2})\s*€?/,
+        plano
+      );
+
+      if (!total && pagar) total = pagar;
+
+      return {
+        categoria,
+        dados: {
+          mes,
+          impostos: limparValor(impostos),
+          total: limparValor(total),
+          acertos: limparValor(acertos),
+          pagar: limparValor(pagar)
+        }
+      };
+    }
+
+    function extrairAgere(paginas) {
+      const textos = paginas.map(normalizarTexto);
+      const texto = textos.find(t => t.includes("total sem iva"));
+      if (!texto) {
+        throw new Error("Não encontrei a página da fatura AGERE com 'Total sem IVA'.");
+      }
+
+      const linhas = texto.split("\n");
+      let totalSemIva = null;
+      let total = null;
+
+      // 1) Procura linha a linha (funciona em ambas as ordens esquerda/direita)
+      for (const linha of linhas) {
+        if (!totalSemIva && /total\s+sem\s+iva/.test(linha)) {
+          const m = linha.match(/([\d.]+,\d{2})/);
+          if (m) totalSemIva = m[1];
+        } else if (
+          !total &&
+          /\btotal\b/.test(linha) &&
+          !/sem\s+iva/.test(linha) &&
+          !/subtotal/.test(linha)
+        ) {
+          const m = linha.match(/([\d.]+,\d{2})/);
+          if (m) total = m[1];
+        }
+      }
+
+      // 2) Fallbacks caso o valor esteja noutra linha
+      if (!totalSemIva) {
+        totalSemIva =
+          procurar(/([\d.]+,\d{2})\s*€?\s*total\s+sem\s+iva/, texto) ||
+          procurar(/total\s+sem\s+iva[\s\S]{0,40}?([\d.]+,\d{2})/, texto);
+      }
+      if (!total) {
+        total =
+          procurar(/([\d.]+,\d{2})\s*€?\s*\btotal(?!\s+sem)/, texto) ||
+          procurar(/\btotal(?!\s+sem)\s*[:\-]?\s*([\d.]+,\d{2})/, texto);
+      }
+
+      if (!totalSemIva) throw new Error("Não encontrei o 'Total sem IVA' na fatura AGERE.");
+      if (!total) throw new Error("Não encontrei o 'TOTAL' na fatura AGERE.");
+
+      const valSemIva = valorParaFloat(totalSemIva) || 0;
+      const valTotal = valorParaFloat(total) || 0;
+      const valIva = Math.max(0, valTotal - valSemIva);
+
+      let mes = null;
+      const dataFatura = procurar(/data\s+de\s+fatura\s+(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/, texto);
+      if (dataFatura) {
+        if (dataFatura.includes("-")) {
+          const [ano, m] = dataFatura.split("-");
+          mes = `${m}/${ano}`;
+        } else {
+          const [, m, ano] = dataFatura.split("/");
+          mes = `${m}/${ano}`;
+        }
+      } else {
+        const periodo = procurar(/periodo\s+\d{4}-\d{2}-\d{2}\s*[~a-]\s*(\d{4}-\d{2}-\d{2})/, texto);
+        if (periodo) {
+          const [ano, m] = periodo.split("-");
+          mes = `${m}/${ano}`;
+        } else {
+          mes = obterMesDeTexto(texto);
+        }
+      }
+
+      if (!mes) throw new Error("Não consegui identificar o mês da fatura AGERE.");
+
+      let consumo =
+        procurar(/(\d+,\d{2})\s*m3\s+consumo/, texto) ||
+        procurar(/consumo(?:\s+de\s+agua)?[\s\S]{0,120}?(\d+,\d{2})\s*m3/, texto) ||
+        procurar(/consumo\s+de\s+agua[\s\S]{0,250}?(\d+,\d{2})/, texto) ||
+        "0,00";
+
+      return {
+        categoria: "Água",
+        dados: {
+          mes,
+          consumo: limparValor(consumo),
+          total_sem_iva: limparValor(totalSemIva),
+          iva: formatarVirgula(valIva),
+          total: limparValor(total),
+          pagar: limparValor(total)
+        }
+      };
+    }
+
+    // ============================================================
+    // CÁLCULO DE RESUMO
+    // ============================================================
+    function calcularResumo(mes) {
+      const reg = dados[mes] || {};
+      const gas = valorParaFloat(reg["Gás"]?.pagar);
+      const ele = valorParaFloat(reg["Eletricidade"]?.pagar);
+      const agua = valorParaFloat(reg["Água"]?.pagar);
+      const consumoAgua = reg["Água"]?.consumo || "";
+
+      const completo = gas !== null && ele !== null && agua !== null;
+      const somaParcial = (gas || 0) + (ele || 0) + (agua || 0) + INTERNET_MENSAL;
+      const porPessoa = somaParcial / NUMERO_PESSOAS;
+
+      return {
+        gas,
+        ele,
+        agua,
+        consumoAgua,
+        internet: INTERNET_MENSAL,
+        total: somaParcial,
+        pessoa: porPessoa,
+        completo
+      };
+    }
+
+    // ============================================================
+    // RENDERIZAÇÃO DA UI
+    // ============================================================
+    function renderAll() {
+      renderMonthSelect();
+      renderStatus();
+      renderTabsAndFields();
+      renderWhatsAppAndCard();
+      renderHistory();
+    }
+
+    function renderMonthSelect() {
+      const sel = document.getElementById("monthSelect");
+      const meses = ordenarMeses(Object.keys(dados));
+      if (!meses.includes(mesAtual)) {
+        dados[mesAtual] = dados[mesAtual] || {};
+        meses.push(mesAtual);
+      }
+      sel.innerHTML = "";
+      for (const m of ordenarMeses(meses)) {
+        const opt = document.createElement("option");
+        const res = calcularResumo(m);
+        opt.value = m;
+        opt.textContent = `${m} ${res.completo ? "✅" : "⏳"}`;
+        if (m === mesAtual) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      document.getElementById("lblMonth").textContent = mesAtual;
+    }
+
+    function renderStatus() {
+      const res = calcularResumo(mesAtual);
+      const badge = document.getElementById("badgeComplete");
+      if (res.completo) {
+        badge.textContent = "Mês completo ✓";
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#166534";
+      } else {
+        badge.textContent = "Faltam faturas";
+        badge.style.background = "#fef3c7";
+        badge.style.color = "#92400e";
+      }
+
+      const grid = document.getElementById("statusGrid");
+      const items = [
+        { cat: "Gás", icon: "🔥", val: res.gas, sub: "Goldenergy" },
+        { cat: "Eletricidade", icon: "⚡", val: res.ele, sub: "Goldenergy" },
+        {
+          cat: "Água",
+          icon: "💧",
+          val: res.agua,
+          sub: res.consumoAgua ? `AGERE · ${res.consumoAgua} m³` : "AGERE"
+        },
+        { cat: null, icon: "🌐", val: res.internet, sub: "Fixo mensal", fixed: true }
+      ];
+
+      grid.innerHTML = "";
+      for (const item of items) {
+        const div = document.createElement("div");
+        const isDone = item.val !== null;
+        div.className = `pill ${item.fixed ? "fixed" : isDone ? "done" : "missing"}`;
+        div.innerHTML = `
+          <div class="pill-head">
+            <span>${item.icon} ${item.cat || "Internet"}</span>
+            <span>${item.fixed ? "🔒" : isDone ? "✅" : "⏳"}</span>
+          </div>
+          <div class="pill-val">${isDone ? formatarEuros(item.val) : "Por importar"}</div>
+          <div class="pill-sub">${item.sub}</div>
+        `;
+        if (item.cat) {
+          div.onclick = () => {
+            categoriaAtual = item.cat;
+            renderTabsAndFields();
+            document.getElementById("fieldsContainer").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          };
+        }
+        grid.appendChild(div);
+      }
+
+      const banner = document.getElementById("summaryBanner");
+      banner.className = res.completo ? "summary-banner" : "summary-banner partial";
+      document.getElementById("summarySub").textContent = res.completo
+        ? "Total mensal"
+        : "Total parcial (inclui Net)";
+      document.getElementById("summaryTotal").textContent = formatarEuros(res.total);
+      document.getElementById("summarySplit").textContent = formatarEuros(res.pessoa);
+    }
+
+    function renderTabsAndFields() {
+      const tabsEl = document.getElementById("catTabs");
+      tabsEl.innerHTML = "";
+      for (const cat of CATEGORIAS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tab ${cat === categoriaAtual ? "active" : ""}`;
+        btn.textContent = cat;
+        btn.onclick = () => {
+          categoriaAtual = cat;
+          renderTabsAndFields();
+        };
+        tabsEl.appendChild(btn);
+      }
+
+      const container = document.getElementById("fieldsContainer");
+      container.innerHTML = "";
+      const reg = (dados[mesAtual] && dados[mesAtual][categoriaAtual]) || {};
+
+      for (const campo of CAMPOS[categoriaAtual]) {
+        const div = document.createElement("div");
+        div.className = "field";
+        const label = document.createElement("label");
+        label.textContent = campo.label;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.dataset.key = campo.key;
+        input.value = reg[campo.key] || "";
+        input.placeholder = "0,00";
+        div.appendChild(label);
+        div.appendChild(input);
+        container.appendChild(div);
+      }
+    }
+
+    function gerarTextoWhatsApp(mes) {
+      const r = calcularResumo(mes);
+      const aguaExtra = r.consumoAgua ? ` (${r.consumoAgua} m³)` : "";
+      const estado = r.completo ? "" : " (parcial)";
+      return [
+        `🏠 *Contas da Casa — ${mes}*${estado}`,
+        ``,
+        `🔥 Gás: ${r.gas !== null ? formatarEuros(r.gas) : "Por importar"}`,
+        `⚡ Eletricidade: ${r.ele !== null ? formatarEuros(r.ele) : "Por importar"}`,
+        `💧 Água${aguaExtra}: ${r.agua !== null ? formatarEuros(r.agua) : "Por importar"}`,
+        `🌐 Internet: ${formatarEuros(r.internet)}`,
+        `──────────────────`,
+        `💰 Total: *${formatarEuros(r.total)}*`,
+        `👉 *Cada um (÷ 2): ${formatarEuros(r.pessoa)}*`
+      ].join("\n");
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function desenharCartaoPng(mes) {
+      const r = calcularResumo(mes);
+      const canvas = document.getElementById("cardCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Fundo exterior
+      ctx.fillStyle = "#E2E8F0";
+      ctx.fillRect(0, 0, W, H);
+
+      // Cartão principal
+      ctx.save();
+      ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+      ctx.shadowBlur = 26;
+      ctx.shadowOffsetY = 10;
+      ctx.fillStyle = "#FFFFFF";
+      roundRect(ctx, 36, 36, W - 72, H - 72, 28);
+      ctx.fill();
+      ctx.restore();
+
+      // Cabeçalho
+      const grad = ctx.createLinearGradient(36, 36, W - 36, 190);
+      grad.addColorStop(0, "#0F2942");
+      grad.addColorStop(1, "#1E4B7A");
+      ctx.save();
+      roundRect(ctx, 36, 36, W - 72, 155, 28);
+      ctx.clip();
+      ctx.fillStyle = grad;
+      ctx.fillRect(36, 36, W - 72, 155);
+      ctx.restore();
+      // Cobrir cantos inferiores arredondados do cabeçalho
+      ctx.fillStyle = grad;
+      ctx.fillRect(36, 150, W - 72, 41);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 38px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText("🏠 Contas da Casa", 76, 112);
+
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.font = "22px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(r.completo ? "Resumo mensal fechado" : "Resumo mensal (parcial)", 76, 154);
+
+      // Badge do mês
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      roundRect(ctx, W - 245, 76, 168, 54, 27);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 26px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(mes, W - 161, 112);
+      ctx.textAlign = "left";
+
+      // Linhas de despesas
+      const rows = [
+        { icon: "🔥", label: "Gás", sub: "Goldenergy", val: r.gas },
+        { icon: "⚡", label: "Eletricidade", sub: "Goldenergy", val: r.ele },
+        {
+          icon: "💧",
+          label: "Água",
+          sub: r.consumoAgua ? `AGERE · ${r.consumoAgua} m³` : "AGERE",
+          val: r.agua
+        },
+        { icon: "🌐", label: "Internet", sub: "Valor fixo mensal", val: r.internet }
+      ];
+
+      let y = 248;
+      rows.forEach((row, idx) => {
+        ctx.font = "34px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(row.icon, 76, y + 6);
+
+        ctx.fillStyle = "#0F172A";
+        ctx.font = "bold 28px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(row.label, 134, y - 4);
+
+        ctx.fillStyle = "#64748B";
+        ctx.font = "20px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(row.sub, 134, y + 25);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = row.val !== null ? "#0F172A" : "#D97706";
+        ctx.font = "bold 30px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(row.val !== null ? formatarEuros(row.val) : "Por importar", W - 76, y + 8);
+        ctx.textAlign = "left";
+
+        if (idx < rows.length - 1) {
+          ctx.strokeStyle = "#E2E8F0";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(76, y + 48);
+          ctx.lineTo(W - 76, y + 48);
+          ctx.stroke();
+        }
+        y += 92;
+      });
+
+      // Linha Total
+      ctx.fillStyle = "#F8FAFC";
+      roundRect(ctx, 68, 594, W - 136, 72, 16);
+      ctx.fill();
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "bold 26px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(r.completo ? "TOTAL MENSAL" : "TOTAL PARCIAL", 94, 639);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0F172A";
+      ctx.font = "bold 32px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(formatarEuros(r.total), W - 94, 640);
+      ctx.textAlign = "left";
+
+      // Destaque Valor por Pessoa
+      ctx.fillStyle = r.completo ? "#15803D" : "#475569";
+      roundRect(ctx, 68, 684, W - 136, 86, 18);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "bold 24px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText("CADA PESSOA (÷ 2)", 94, 736);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 40px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(formatarEuros(r.pessoa), W - 94, 741);
+      ctx.textAlign = "left";
+
+      // Converte para <img> para permitir guardar/copiar com toque longo no iPhone
+      const img = document.getElementById("cardPreviewImg");
+      img.src = canvas.toDataURL("image/png");
+    }
+
+    function renderWhatsAppAndCard() {
+      document.getElementById("whatsappPreview").textContent = gerarTextoWhatsApp(mesAtual);
+      desenharCartaoPng(mesAtual);
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = "";
+      const meses = ordenarMeses(Object.keys(dados)).reverse();
+
+      for (const m of meses) {
+        const r = calcularResumo(m);
+        const tr = document.createElement("tr");
+        if (m === mesAtual) tr.style.background = "#f8fafc";
+        tr.style.cursor = "pointer";
+        tr.onclick = () => {
+          mesAtual = m;
+          renderAll();
+        };
+        tr.innerHTML = `
+          <td><strong>${m}</strong> ${r.completo ? "✅" : "⏳"}</td>
+          <td class="num">${r.gas !== null ? formatarEuros(r.gas) : "—"}</td>
+          <td class="num">${r.ele !== null ? formatarEuros(r.ele) : "—"}</td>
+          <td class="num">${r.agua !== null ? formatarEuros(r.agua) : "—"}</td>
+          <td class="num">${formatarEuros(r.total)}</td>
+          <td class="num"><strong>${formatarEuros(r.pessoa)}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // ============================================================
+    // EVENTOS
+    // ============================================================
+    document.getElementById("monthSelect").addEventListener("change", (e) => {
+      mesAtual = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("btnNewMonth").addEventListener("click", () => {
+      const novo = prompt("Introduz o novo mês no formato MM/AAAA:", mesCorrente());
+      if (!novo) return;
+      const limpo = novo.trim();
+      if (!/^\d{2}\/\d{4}$/.test(limpo)) {
+        showToast("Formato inválido. Usa MM/AAAA (ex: 12/2026).");
+        return;
+      }
+      dados[limpo] = dados[limpo] || {};
+      mesAtual = limpo;
+      guardarStorage();
+      renderAll();
+      showToast(`Mês ${limpo} selecionado.`);
+    });
+
+    document.getElementById("btnDeleteMonth").addEventListener("click", () => {
+      if (!confirm(`Apagar todos os dados de ${mesAtual}?`)) return;
+      delete dados[mesAtual];
+      mesAtual = obterMesInicial();
+      guardarStorage();
+      renderAll();
+      showToast("Mês apagado.");
+    });
+
+    document.getElementById("btnSaveFields").addEventListener("click", () => {
+      dados[mesAtual] = dados[mesAtual] || {};
+      const novoReg = {};
+      const inputs = document.querySelectorAll("#fieldsContainer input");
+      inputs.forEach(inp => {
+        novoReg[inp.dataset.key] = inp.value.trim();
+      });
+      dados[mesAtual][categoriaAtual] = novoReg;
+      guardarStorage();
+      renderAll();
+      showToast(`${categoriaAtual} (${mesAtual}) guardado!`);
+    });
+
+    document.getElementById("pdfInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      let importadas = 0;
+      for (const file of files) {
+        try {
+          const paginas = await extrairPaginasPdf(file);
+          const textoCompleto = paginas.join("\n");
+          const norm = normalizarTexto(textoCompleto);
+
+          document.getElementById("debugDetails").style.display = "block";
+          document.getElementById("debugText").textContent = textoCompleto;
+
+          const resultado = norm.includes("agere")
+            ? extrairAgere(paginas)
+            : extrairGoldenergy(textoCompleto);
+
+          const { categoria, dados: extraido } = resultado;
+          const mes = extraido.mes;
+          const camposLimpos = { ...extraido };
+          delete camposLimpos.mes;
+
+          dados[mes] = dados[mes] || {};
+          dados[mes][categoria] = camposLimpos;
+          mesAtual = mes;
+          categoriaAtual = categoria;
+          importadas++;
+        } catch (err) {
+          alert(`Erro em "${file.name}":\n${err.message}`);
+        }
+      }
+
+      e.target.value = "";
+      if (importadas > 0) {
+        guardarStorage();
+        renderAll();
+        showToast(`${importadas} fatura(s) importada(s)!`);
+      }
+    });
+
+    document.getElementById("btnCopyText").addEventListener("click", async () => {
+      const txt = gerarTextoWhatsApp(mesAtual);
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Texto copiado para WhatsApp!");
+      } catch {
+        prompt("Copia o texto abaixo:", txt);
+      }
+    });
+
+    document.getElementById("btnShareImg").addEventListener("click", async () => {
+      const canvas = document.getElementById("cardCanvas");
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const nome = `Contas_${mesAtual.replace("/", "-")}.png`;
+        const file = new File([blob], nome, { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `Contas da Casa ${mesAtual}`
+            });
+            return;
+          } catch (err) {
+            if (err.name === "AbortError") return;
+          }
+        }
+
+        // Fallback: download direto da imagem
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nome;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Imagem PNG descarregada!");
+      }, "image/png");
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "contas_da_casa_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup JSON exportado!");
+    });
+
+    document.getElementById("jsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        dados = { ...dados, ...parsed };
+        mesAtual = obterMesInicial();
+        guardarStorage();
+        renderAll();
+        showToast("Backup restaurado com sucesso!");
+      } catch {
+        alert("Ficheiro JSON inválido.");
+      }
+      e.target.value = "";
+    });
+
+    // Arranque inicial
+    renderAll();
+  </script>
+</body>
+</html>
