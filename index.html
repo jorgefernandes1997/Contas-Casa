@@ -597,29 +597,39 @@
       return Number(valor).toFixed(2).replace(".", ",");
     }
 
+    function extrairMesDeData(d) {
+      if (!d) return null;
+      if (d.includes("-")) {
+        const [ano, mes] = d.split("-");
+        return `${mes}/${ano}`;
+      }
+      const [, mes, ano] = d.split("/");
+      return `${mes}/${ano}`;
+    }
+
     function obterMesDeTexto(texto) {
       const plano = normalizarTexto(texto);
 
-      // Tenta primeiro datas associadas a emissão/fatura
-      const dataFatura = procurar(
-        /(?:data\s+de\s+emissao|data\s+da\s+fatura|data\s+de\s+fatura|emitida\s+a)\s*[:\-]?\s*(20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})/,
+      // 1) Prioridade ao "Período de Faturação" (primeiro mês que aparece no período)
+      const dataPeriodo = procurar(
+        /periodo\s+de\s+faturacao[\s\S]{0,60}?(20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})/,
         plano
       );
-      if (dataFatura) {
-        if (dataFatura.includes("-")) {
-          const [ano, mes] = dataFatura.split("-");
-          return `${mes}/${ano}`;
-        } else {
-          const [, mes, ano] = dataFatura.split("/");
-          return `${mes}/${ano}`;
-        }
-      }
+      if (dataPeriodo) return extrairMesDeData(dataPeriodo);
 
-      const iso = plano.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
-      if (iso) return `${iso[2]}/${iso[1]}`;
+      // 2) Fallback: data de emissão / fatura (com ou sem "de")
+      const dataFatura = procurar(
+        /(?:data\s+(?:de\s+)?emissao|data\s+da\s+fatura|data\s+de\s+fatura|emitida\s+a)\s*[:\-]?\s*(20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})/,
+        plano
+      );
+      if (dataFatura) return extrairMesDeData(dataFatura);
 
-      const pt = plano.match(/\b(\d{2})\/(\d{2})\/(20\d{2})\b/);
-      if (pt) return `${pt[2]}/${pt[3]}`;
+      // 3) Último recurso: primeira data encontrada no documento
+      const iso = plano.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+      if (iso) return extrairMesDeData(iso[1]);
+
+      const pt = plano.match(/\b(\d{2}\/\d{2}\/20\d{2})\b/);
+      if (pt) return extrairMesDeData(pt[1]);
 
       return null;
     }
@@ -1319,4 +1329,3 @@
   </script>
 </body>
 </html>
-
