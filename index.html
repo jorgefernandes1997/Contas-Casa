@@ -743,6 +743,7 @@
 
     function extrairAgere(paginas) {
       const textos = paginas.map(normalizarTexto);
+      const textoCompleto = textos.join("\n");
       const texto = textos.find(t => t.includes("total sem iva"));
       if (!texto) {
         throw new Error("Não encontrei a página da fatura AGERE com 'Total sem IVA'.");
@@ -787,23 +788,28 @@
       const valTotal = valorParaFloat(total) || 0;
       const valIva = Math.max(0, valTotal - valSemIva);
 
+      // Mês: prioridade à primeira data após "Período Faturação:" (em qualquer página)
       let mes = null;
-      const dataFatura = procurar(/data\s+de\s+fatura\s+(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/, texto);
-      if (dataFatura) {
-        if (dataFatura.includes("-")) {
-          const [ano, m] = dataFatura.split("-");
-          mes = `${m}/${ano}`;
-        } else {
-          const [, m, ano] = dataFatura.split("/");
-          mes = `${m}/${ano}`;
-        }
+      const dataPeriodoFaturacao = procurar(
+        /periodo\s+(?:de\s+)?faturacao[\s\S]{0,60}?(20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})/,
+        textoCompleto
+      );
+      if (dataPeriodoFaturacao) {
+        mes = extrairMesDeData(dataPeriodoFaturacao);
       } else {
-        const periodo = procurar(/periodo\s+\d{4}-\d{2}-\d{2}\s*[~a-]\s*(\d{4}-\d{2}-\d{2})/, texto);
-        if (periodo) {
-          const [ano, m] = periodo.split("-");
-          mes = `${m}/${ano}`;
+        const dataPeriodo = procurar(
+          /periodo[\s\S]{0,40}?(20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})\s*[~a-]\s*(?:20\d{2}-\d{2}-\d{2}|\d{2}\/\d{2}\/20\d{2})/,
+          texto
+        );
+        if (dataPeriodo) {
+          mes = extrairMesDeData(dataPeriodo);
         } else {
-          mes = obterMesDeTexto(texto);
+          const dataFatura = procurar(/data\s+de\s+fatura\s+(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/, texto);
+          if (dataFatura) {
+            mes = extrairMesDeData(dataFatura);
+          } else {
+            mes = obterMesDeTexto(textoCompleto);
+          }
         }
       }
 
